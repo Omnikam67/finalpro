@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Manager - Credential Management</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --primary-color: #1e293b;
+            --accent-color: #3b82f6;
+            --text-dark: #333;
+            --sidebar-width: 260px;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: var(--bg-color);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            display: flex;
+            flex-direction: column;
+            padding: 25px;
+            border-right: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border: none;
+            background: none;
+            color: #64748b;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+
+        .nav-btn:hover,
+        .nav-btn.active {
+            background-color: #f1f5f9;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .nav-btn.logout {
+            color: #ef4444;
+            margin-top: auto;
+        }
+
+        .nav-btn.logout:hover {
+            background-color: #fee2e2;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+            height: 80px;
+        }
+
+        .search-box {
+            position: relative;
+            width: 400px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 12px;
+            color: #94a3b8;
+        }
+
+        /* --- GRID LAYOUT --- */
+        .dashboard-body {
+            padding: 30px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 20px;
+        }
+
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+        }
+
+        .dept-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .dept-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-color);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .dept-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #f0f9ff;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+
+        .dept-name {
+            font-weight: 600;
+            font-size: 1.15rem;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+        }
+
+        .dept-role {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .action-text {
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.2s;
+        }
+
+        .dept-card:hover .action-text {
+            opacity: 1;
+        }
+
+        /* --- MODAL --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: white;
+            width: 450px;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h3 {
+            font-size: 1.3rem;
+            color: var(--text-dark);
+        }
+
+        .close-btn {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #94a3b8;
+            transition: 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #ef4444;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #475569;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: #334155;
+        }
+
+        .password-hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="fas fa-server"></i> System Mgr
+        </div>
+        <nav>
+            <button class="nav-btn active"><i class="fas fa-users-cog"></i> User Management</button>
+            <button class="nav-btn logout" onclick="handleLogout()"><i
+                    class="fas fa-sign-out-alt"></i> Logout</button>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div>
+                <h2>Credential Manager</h2>
+                <p style="font-size: 0.9rem; color: #64748b;">Manage passwords and access for key roles</p>
+            </div>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search role..." onkeyup="filterDepartments()">
+            </div>
+        </header>
+
+        <div class="dashboard-body">
+            <div class="section-title">Select Role to Reset Password</div>
+
+            <div class="dept-grid" id="deptGrid">
+                <!-- 4 Cards will be injected here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- PASSWORD RESET MODAL -->
+    <div id="resetModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Reset Password</h3>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+
+            <div
+                style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; display: flex; align-items: center; gap: 15px;">
+                <div id="modal-icon"
+                    style="width: 40px; height: 40px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                </div>
+                <div>
+                    <div id="modal-dept-name" style="font-weight: 600; color: #334155;"></div>
+                    <div id="modal-username" style="font-size: 0.85rem; color: #64748b;"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input type="password" id="newPass" class="form-input" placeholder="Enter new password">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Confirm Password</label>
+                <input type="password" id="confPass" class="form-input" placeholder="Confirm new password">
+                <div class="password-hint">Must be at least 8 characters with 1 special symbol.</div>
+            </div>
+
+            <button class="btn-submit" onclick="savePassword()">Update Credentials</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. KEY ROLES DATA (Only 4 Items) ---
+        const departments = [
+            { id: 1, name: "Municipal Commissioner", role: "Executive Head", icon: "fa-user-tie", user: "comm.amc" },
+            { id: 2, name: "Deputy Commissioner", role: "Zone Administration", icon: "fa-user-shield", user: "deputy.comm" },
+            { id: 3, name: "Assistant Commissioner", role: "Field Operations", icon: "fa-user-tag", user: "asst.comm" },
+            { id: 4, name: "Head of Department (HOD)", role: "Department Head", icon: "fa-briefcase", user: "hod.generic" }
+        ];
+
+        // --- 2. RENDER GRID ---
+        const grid = document.getElementById('deptGrid');
+
+        function renderDepartments(data) {
+            grid.innerHTML = "";
+            data.forEach(dept => {
+                const card = document.createElement('div');
+                card.className = 'dept-card';
+                card.onclick = () => openModal(dept);
+                card.innerHTML = `
+                    <div class="dept-icon"><i class="fas ${dept.icon}"></i></div>
+                    <div class="dept-name">${dept.name}</div>
+                    <div class="dept-role">Username: ${dept.user}</div>
+                    <div class="action-text">Click to Reset Password <i class="fas fa-arrow-right"></i></div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Initial Render
+        renderDepartments(departments);
+
+        // --- 3. FILTER / SEARCH ---
+        function filterDepartments() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = departments.filter(dept =>
+                dept.name.toLowerCase().includes(query) ||
+                dept.role.toLowerCase().includes(query)
+            );
+            renderDepartments(filtered);
+        }
+
+        // --- 4. MODAL LOGIC ---
+        const modal = document.getElementById('resetModal');
+        let currentDeptUser = "";
+
+        function openModal(dept) {
+            currentDeptUser = dept.user;
+
+            // Populate Modal Info
+            document.getElementById('modal-dept-name').textContent = dept.name;
+            document.getElementById('modal-username').textContent = "Username: " + dept.user;
+            document.getElementById('modal-icon').innerHTML = `<i class="fas ${dept.icon}" style="color: #64748b;"></i>`;
+
+            // Clear inputs
+            document.getElementById('newPass').value = "";
+            document.getElementById('confPass').value = "";
+
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        // Close on outside click
+        window.onclick = function (event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // --- 5. SAVE LOGIC ---
+        <script>
+async function savePassword() {
+    const newP = document.getElementById('newPass').value;
+    const confP = document.getElementById('confPass').value;
+
+    if (!newP || !confP) {
+        alert("Please fill in both password fields.");
+        return;
+    }
+
+    if (newP !== confP) {
+        alert("Passwords do not match!");
+        return;
+    }
+
+    if (newP.length < 8) {
+        alert("Password must be at least 8 characters long.");
+        return;
+    }
+
+    const btn = document.querySelector('.btn-submit');
+    btn.textContent = "Updating...";
+    btn.disabled = true;
+
+    const res = await fetch('/api/system/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            username: currentDeptUser,
+            password: newP
+        })
+    });
+
+    const data = await res.json();
+
+    btn.textContent = "Update Credentials";
+    btn.disabled = false;
+
+    if (data.success) {
+        alert(`✅ Password updated for ${currentDeptUser}`);
+        closeModal();
+    } else {
+        alert(data.msg || "Error updating password");
+    }
+}
+</script>
+        <script>
+async function savePassword() {
+    const newP = document.getElementById('newPass').value;
+    const confP = document.getElementById('confPass').value;
+
+    if (!newP || !confP) {
+        alert("Please fill in both password fields.");
+        return;
+    }
+
+    if (newP !== confP) {
+        alert("Passwords do not match!");
+        return;
+    }
+
+    if (newP.length < 8) {
+        alert("Password must be at least 8 characters long.");
+        return;
+    }
+
+    const btn = document.querySelector('.btn-submit');
+    btn.textContent = "Updating...";
+    btn.disabled = true;
+
+    const res = await fetch('/api/system/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            username: currentDeptUser,
+            password: newP
+        })
+    });
+
+    const data = await res.json();
+
+    btn.textContent = "Update Credentials";
+    btn.disabled = false;
+
+    if (data.success) {
+        alert(`✅ Password updated for ${currentDeptUser}`);
+        closeModal();
+    } else {
+        alert(data.msg || "Error updating password");
+    }
+}
+
+async function handleLogout() {
+    if (confirm("Are you sure you want to logout?")) {
+        await fetch('/logout');
+        window.location.href = "/";
+    }
+}
+</script>
+
+    </script>
+</body>
+
+</html>
